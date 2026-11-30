@@ -18,7 +18,7 @@
 import { readEnvFile, updateSetting } from "../env_file.ts";
 import { storedPasswordHash } from "../console_password.ts";
 import { type PostgresTarget, waitUntilReachable } from "../postgres.ts";
-import { restartService, startStack } from "../docker.ts";
+import { composeProblem, restartService, startStack } from "../docker.ts";
 import { applyPlan, planMigrations } from "../migrations/runner.ts";
 import {
   publicUrlFor,
@@ -157,7 +157,11 @@ export async function runSetup(
       recreate: previous.RIFT_SETUP === "running",
     });
     if (!result.ok) {
-      throw new Error(result.stderr || "docker compose could not start the stack");
+      // The log gets all of it; the page gets the reason. On a first run
+      // compose narrates every layer it pulled, and the whole of that on the
+      // page was hundreds of "Downloading" lines above the one that said why.
+      console.error(`[setup] docker compose said:\n${result.stderr}`);
+      throw new Error(`Could not start the containers: ${composeProblem(result.stderr)}`);
     }
   });
 

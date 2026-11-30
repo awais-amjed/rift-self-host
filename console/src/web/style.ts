@@ -211,7 +211,7 @@ code { background: var(--inset); border: 1px solid var(--line); border-radius: 6
 .steps li::before { content: "◦ "; }
 .steps li.done::before { content: "✓ "; color: var(--ok); }
 .steps li.active::before { content: "→ "; color: var(--accent); }
-.error { color: var(--fail); white-space: pre-wrap; font-size: 14px; }
+.error { color: var(--fail); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
 details { margin: 4px 0 20px; }
 summary { cursor: pointer; color: var(--dim); font-size: 14.5px; padding: 6px 0; }
 details[open] summary { margin-bottom: 10px; }

@@ -153,6 +153,10 @@ showApplicableFields();
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  // Set up again after a stop: the old reason goes, or it sat under the
+  // success panel of the run that worked.
+  document.getElementById("failed").style.display = "none";
+  document.getElementById("why").textContent = "";
   document.getElementById("go").disabled = true;
   document.getElementById("progress").style.display = "block";
 

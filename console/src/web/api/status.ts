@@ -17,6 +17,7 @@ import {
 import { proxyContainersIn, proxyRoutes, SIGNALLING_PORT } from "../../proxy.ts";
 import { lastRotated } from "../../rotation.ts";
 import {
+  composeProblem,
   restartService,
   restartStack,
   runningContainers,
@@ -112,7 +113,10 @@ export const statusRoutes: ApiRoutes = async (request, url, paths) => {
     return await exclusiveResponse(paths.projectDir, "restarting the stack", async () => {
       try {
         const result = await restartStack();
-        return json({ ok: result.ok, error: result.ok ? undefined : result.stderr });
+        return json({
+          ok: result.ok,
+          error: result.ok ? undefined : stackProblem(result.stderr),
+        });
       } catch (error) {
         return failure("restart", error);
       }
@@ -133,7 +137,10 @@ export const statusRoutes: ApiRoutes = async (request, url, paths) => {
       `restarting ${service}`,
       async () => {
         const result = await restartService(String(service));
-        return json({ ok: result.ok, error: result.ok ? undefined : result.stderr });
+        return json({
+          ok: result.ok,
+          error: result.ok ? undefined : stackProblem(result.stderr),
+        });
       },
     );
   }
@@ -195,4 +202,14 @@ function describeLocal(local: LocalTesting | null) {
     // guess about what "back" means.
     home: publicUrl(null),
   };
+}
+
+/**
+ * A failed restart's reason for the page, and all of compose's words for the
+ * log: on the page they were every container it touched, and every layer it
+ * pulled, above the one line that said why.
+ */
+function stackProblem(stderr: string): string {
+  console.error(`[restart] docker compose said:\n${stderr}`);
+  return composeProblem(stderr);
 }
