@@ -13,6 +13,7 @@ import {
   folderTar,
   folderTarStream,
   isPayloadPath,
+  LIVEKIT_CONFIG,
   MANIFEST,
   type Manifest,
   PAYLOAD_PATHS,
@@ -42,6 +43,7 @@ async function payload(): Promise<{ dir: string; files: Record<string, string> }
   for (
     const [path, body] of [
       [".env", "JWT_SECRET=abc\n"],
+      [LIVEKIT_CONFIG, "keys:\n  rift-key: rift-secret\nrtc:\n  turn_servers: []\n"],
       [MANIFEST, JSON.stringify(manifest(true))],
       [ATTACHMENT_INDEX, `${"a".repeat(64)} 3 1 stub/stub/avatars/me\n`],
       [DATABASE_DUMP, "x".repeat(1500)],
@@ -70,8 +72,12 @@ Deno.test("a sealed payload opens to what went in, and its list reads alone", as
 
   const restored = join(dir, "restored");
   const written = await unsealInto(sealed, "correct horse", restored);
-  // Only the four a new backup seals: format 1's tar of attachments is not one.
+  // Only what a new backup seals: format 1's tar of attachments is not one.
   assertEquals(written, [...SEALED_PATHS]);
+  assert(
+    !(await Deno.readTextFile(sealed)).includes("rift-secret"),
+    "LiveKit's secret visible",
+  );
   for (const path of SEALED_PATHS) {
     assertEquals(
       await Deno.readTextFile(join(restored, path)),
@@ -79,6 +85,16 @@ Deno.test("a sealed payload opens to what went in, and its list reads alone", as
     );
   }
   await assertRejects(() => unsealInto(sealed, "wrong", join(dir, "nope")), Error);
+  await Deno.remove(dir, { recursive: true });
+});
+
+Deno.test("a stack with no LiveKit settings seals the rest", async () => {
+  const { dir, files } = await payload();
+  delete files[LIVEKIT_CONFIG];
+  const sealed = join(dir, "backup.sealed");
+  await sealPayload(files, sealed, "correct horse", FAST);
+  const written = await unsealInto(sealed, "correct horse", join(dir, "restored"));
+  assertEquals(written, SEALED_PATHS.filter((path) => path !== LIVEKIT_CONFIG));
   await Deno.remove(dir, { recursive: true });
 });
 

@@ -2,8 +2,9 @@
  * A backup: a folder that is a server waiting to be run.
  *
  * It holds the compose file, the instructions, and either the payload in the
- * clear — `.env` and `backup/` — or, with a passphrase, one sealed file holding
- * `.env`, the database and the list of attachments, with each attachment
+ * clear — `.env`, LiveKit's settings and `backup/` — or, with a passphrase, one
+ * sealed file holding `.env`, LiveKit's settings, the database and the list of
+ * attachments, with each attachment
  * sealed on its own beside it (attachments.ts says why). `docker compose up -d`
  * in that folder is the whole restore: the console finds the payload beside it
  * and does the rest, asking for the passphrase first if there is one.
@@ -34,10 +35,25 @@ export const ATTACHMENT_INDEX = `${PAYLOAD_DIR}/attachments.txt`;
 export const ATTACHMENT_DIR = `${PAYLOAD_DIR}/attachments`;
 /** Format 1's attachments, a tar of the whole volume. */
 export const STORAGE_ARCHIVE = `${PAYLOAD_DIR}/storage.tar.gz`;
+/**
+ * The bundled LiveKit's settings, kept where they are used. The console writes
+ * the file once from `.env`, but operators are told to add to it (a TURN
+ * relay, a pinned `node_ip`, a port range), and a restore that wrote it again
+ * from the template dropped those without a word. It holds LiveKit's secret,
+ * so it is sealed with `.env`. Absent from backups made before Nov 30 2026, and on a
+ * stack whose LiveKit is not the bundled one.
+ */
+export const LIVEKIT_CONFIG = "volumes/livekit/livekit.yaml";
 
 /** What a sealed backup holds, in the order it holds them: the list comes early,
  * so the next backup can read it without decrypting the database. */
-export const SEALED_PATHS = [MANIFEST, ATTACHMENT_INDEX, ".env", DATABASE_DUMP] as const;
+export const SEALED_PATHS = [
+  MANIFEST,
+  ATTACHMENT_INDEX,
+  ".env",
+  LIVEKIT_CONFIG,
+  DATABASE_DUMP,
+] as const;
 
 /** Everything a sealed backup of either format may contain, and so everything opening one may write. */
 export const PAYLOAD_PATHS = [
@@ -46,6 +62,7 @@ export const PAYLOAD_PATHS = [
   ATTACHMENT_INDEX,
   DATABASE_DUMP,
   STORAGE_ARCHIVE,
+  LIVEKIT_CONFIG,
 ] as const;
 export type PayloadPath = (typeof PAYLOAD_PATHS)[number];
 
@@ -252,7 +269,7 @@ export function folderTarStream(tar: FolderTar): ReadableStream<Uint8Array> {
 /**
  * Open [sealedFile] with [passphrase] and write its payload into [directory].
  *
- * Only the four payload paths are written: an archive naming anything else —
+ * Only the payload paths are written: an archive naming anything else —
  * `../.ssh/authorized_keys`, say — is refused before a byte of it lands. A
  * wrong passphrase fails on the first frame, before anything is written.
  */

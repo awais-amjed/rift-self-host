@@ -383,9 +383,10 @@ export async function refreshGateway(
 /**
  * Write whichever generated files are missing, from what `.env` says.
  *
- * A backup is `.env` and a database dump. Everything under `volumes/` is
- * derived from `.env`, and so is the compose override for a stack without
- * Caddy. Restoring one by the docs brought the database up with
+ * A backup is `.env`, LiveKit's settings and a database dump. Everything else
+ * under `volumes/` is derived from `.env`, and so is the compose override for
+ * a stack without Caddy; so is LiveKit's settings file, for a backup made
+ * before it carried one. Restoring one by the docs brought the database up with
  * `volumes/db/roles.sql` absent — and Docker, asked to bind-mount a file that
  * does not exist, creates an empty *directory* in its place. Postgres
  * initialised with no role passwords set, and auth, rest, realtime and storage

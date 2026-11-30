@@ -49,8 +49,8 @@ export async function backupPresent(projectDir: string): Promise<boolean> {
 export const STAGING_DIR = ".restore-staging";
 
 /**
- * Decrypt the backup beside the compose file into `.env` and `backup/`, and
- * each of its attachments where it lies.
+ * Decrypt the backup beside the compose file into `.env`, LiveKit's settings
+ * and `backup/`, and each of its attachments where it lies.
  *
  * The sealed part is opened into a folder of its own first and moved into
  * place only once all of it has opened, `.env` last. `.env` is what makes the

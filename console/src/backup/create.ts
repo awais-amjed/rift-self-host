@@ -16,7 +16,7 @@
  * (see storage_repair.ts) and nothing is lost.
  */
 import { acquire } from "../operation.ts";
-import { join } from "jsr:@std/path@1";
+import { dirname, join } from "jsr:@std/path@1";
 import { execToFile } from "../docker.ts";
 import { readEnvFile } from "../env_file.ts";
 import { imageVersion } from "../state.ts";
@@ -26,6 +26,7 @@ import {
   ATTACHMENT_INDEX,
   backupName,
   DATABASE_DUMP,
+  LIVEKIT_CONFIG,
   MANIFEST,
   type Manifest,
   readSealedIndex,
@@ -174,6 +175,22 @@ async function previousAttachments(
 
 /** Files beside the compose file that are the operator's, not the console's. */
 const OPERATOR_FILES = ["docker-compose.override.yml"] as const;
+
+/**
+ * Copy [from] to [to], private, when it is there; false when it is not. A
+ * stack whose LiveKit is somebody else's has no settings file for it.
+ */
+async function copyIfPresent(from: string, to: string): Promise<boolean> {
+  try {
+    await Deno.mkdir(dirname(to), { recursive: true, mode: 0o700 });
+    await Deno.copyFile(from, to);
+  } catch (error) {
+    if (error instanceof Deno.errors.NotFound) return false;
+    throw error;
+  }
+  await Deno.chmod(to, 0o600);
+  return true;
+}
 
 /** Spare room kept on top of what a backup is expected to write. */
 const MARGIN_BYTES = 256 * 1024 * 1024;
@@ -346,6 +363,10 @@ async function makeBackup(
     });
     await Deno.copyFile(join(projectDir, ".env"), at(".env"));
     await Deno.chmod(at(".env"), 0o600);
+    const livekit = await copyIfPresent(
+      join(projectDir, LIVEKIT_CONFIG),
+      at(LIVEKIT_CONFIG),
+    );
 
     running = encrypted ? "Encrypting and writing the backup" : "Writing the backup";
     if (seal) {
@@ -354,6 +375,7 @@ async function makeBackup(
           [MANIFEST]: at(MANIFEST),
           [ATTACHMENT_INDEX]: at(ATTACHMENT_INDEX),
           ".env": at(".env"),
+          ...(livekit ? { [LIVEKIT_CONFIG]: at(LIVEKIT_CONFIG) } : {}),
           [DATABASE_DUMP]: at(DATABASE_DUMP),
         },
         join(work, SEALED_FILE),
@@ -379,7 +401,14 @@ async function makeBackup(
       restoreInstructions(manifest, name),
     );
     for (
-      const written of [DATABASE_DUMP, ATTACHMENT_INDEX, MANIFEST, ".env", SEALED_FILE]
+      const written of [
+        DATABASE_DUMP,
+        ATTACHMENT_INDEX,
+        MANIFEST,
+        ".env",
+        LIVEKIT_CONFIG,
+        SEALED_FILE,
+      ]
     ) {
       await syncFile(join(work, written)).catch(() => {});
     }
