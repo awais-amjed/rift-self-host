@@ -113,7 +113,8 @@ scripts/               the database test suites
 RIFT_PG_CONTAINER=<container> ./scripts/db_test.sh
 
 # The functions' tests (no server needed): the permissions a moderator
-# pushes onto a live connection against what its token was minted with.
+# pushes onto a live connection against what its token was minted with,
+# and which sealed share descriptions the voice roster hands on.
 deno test --no-lock --allow-env=BUF_BIGINT_DISABLE \
   --config supabase/functions/moderate_user/deno.json supabase/functions/_shared/
 

@@ -8,6 +8,7 @@ import { extractBearerToken } from "../_shared/auth.ts";
 import { verifyJwt } from "../_shared/jwt.ts";
 import { LiveKitNode, normaliseHost, voiceUserId } from "../_shared/livekit.ts";
 import { orphanedWatchers, removeWatchers } from "../_shared/watch.ts";
+import { aboutOf } from "../_shared/share_about.ts";
 
 /**
  * Who is in which voice channel on this server, right now: `{userId: channelId}`.
@@ -25,6 +26,10 @@ import { orphanedWatchers, removeWatchers } from "../_shared/watch.ts";
  * Also `sharing`: who in those calls has a screen up, so the sidebar can offer
  * to watch it from outside the call. Members say so in their own broadcasts
  * after this; this is where an app that opens mid-stream learns it.
+ *
+ * And `about`: what each of those shares says it shows, `{userId: sealed}`,
+ * as the share's connection carries it. Sealed under the channel's key by the
+ * sharer, so this server hands on ciphertext it cannot read (`_shared/share_about.ts`).
  */
 
 const supabase = createClient(
@@ -286,7 +291,7 @@ Deno.serve(async (req) => {
     // and, over a day, who talks to whom.
     const channelIds = (facts.visible ?? []) as string[];
     if (channelIds.length === 0) {
-      return CustomResponse.success({ roster: {}, sharing: [] });
+      return CustomResponse.success({ roster: {}, sharing: [], about: {} });
     }
     const visibleRooms = new Set(channelIds);
 
@@ -314,6 +319,7 @@ Deno.serve(async (req) => {
 
     const roster: Record<string, string> = {};
     const sharing = new Set<string>();
+    const about: Record<string, string> = {};
     // Visible, occupied calls only, like the roster: a private channel's
     // start time would say when a call nobody here can join began.
     const started: Record<string, number> = {};
@@ -323,9 +329,12 @@ Deno.serve(async (req) => {
         for (
           const participant of participants as {
             identity: string;
+            attributes?: Record<string, string>;
             tracks?: { source?: TrackSource }[];
           }[]
         ) {
+          const described = aboutOf(participant);
+          if (described) about[described.owner] = described.sealed;
           // A desktop's screen is a connection of its own; a phone's rides
           // the one its owner talks on.
           const identity = participant.identity;
@@ -381,6 +390,7 @@ Deno.serve(async (req) => {
     return CustomResponse.success({
       roster,
       sharing: [...sharing],
+      about,
       started,
       regions: perNode.map(({ load }) => load),
     });
