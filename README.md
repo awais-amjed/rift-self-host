@@ -73,6 +73,20 @@ The console image is [`ghcr.io/awais-amjed/rift-console`](https://github.com/awa
 for amd64 and arm64, tagged with each release's version. The compose file names
 the console by version, so a bare `docker compose pull` changes nothing.
 
+## Message search
+
+Messages are encrypted, so the Rift app searches them on each member's device.
+For that it asks the server what was deleted or edited while the device was
+away, and only a console newer than 1.9.4 can answer. Members of an older
+server see "This server needs an update for search", and nothing of that
+server is searchable until it updates.
+
+When retention or a history cap removes messages, members' devices keep their
+own copies by default, marked "Only on this device". An owner who would rather
+devices remove them too can choose so in the app, under Manage server, beside
+the retention settings, for the whole server or one channel. Server DMs follow
+the server's choice.
+
 ## Documentation
 
 **Running a server** — on the website:
