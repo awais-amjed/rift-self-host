@@ -16382,30 +16382,36 @@ RESET ROLE;
 -- message its sender or a moderator deleted, however long it was away. The
 -- log says which; retention, a channel going and an account going do not
 -- write to it. A server of its own, since Alpha is gone by now: gil is its
--- Admin, dan, eve and fay plain members; only dan sits in #secret89.
+-- Admin, dan, eve and fay plain members, hal banned, and bot89 a bot; only
+-- dan sits in #secret89. #capped89 keeps one message.
 RESET ROLE;
 INSERT INTO servers (id, name, livekit_url)
 VALUES ('a0890000-0000-4000-8000-000000000001', 'Mu', 'ws://lan.test:7880');
 INSERT INTO auth.users (id) VALUES
   ('89898989-0000-4000-8000-00000000000a'),
+  ('89898989-0000-4000-8000-00000000000b'),
   ('89898989-0000-4000-8000-00000000000d'),
   ('89898989-0000-4000-8000-00000000000e'),
-  ('89898989-0000-4000-8000-00000000000f');
-INSERT INTO users (id, server_id, username, display_name, public_key, stable_id)
+  ('89898989-0000-4000-8000-00000000000f'),
+  ('89898989-0000-4000-8000-000000000011');
+INSERT INTO users (id, server_id, username, display_name, public_key, stable_id, is_bot, is_banned)
 VALUES
-  ('89898989-0000-4000-8000-00000000000a', 'a0890000-0000-4000-8000-000000000001', 'gil89', 'Gil', 'pk-gil89', 'sid-gil89'),
-  ('89898989-0000-4000-8000-00000000000d', 'a0890000-0000-4000-8000-000000000001', 'dan89', 'Dan', 'pk-dan89', 'sid-dan89'),
-  ('89898989-0000-4000-8000-00000000000e', 'a0890000-0000-4000-8000-000000000001', 'eve89', 'Eve', 'pk-eve89', 'sid-eve89'),
-  ('89898989-0000-4000-8000-00000000000f', 'a0890000-0000-4000-8000-000000000001', 'fay89', 'Fay', 'pk-fay89', 'sid-fay89');
+  ('89898989-0000-4000-8000-00000000000a', 'a0890000-0000-4000-8000-000000000001', 'gil89', 'Gil', 'pk-gil89', 'sid-gil89', false, false),
+  ('89898989-0000-4000-8000-00000000000b', 'a0890000-0000-4000-8000-000000000001', 'bot89', 'Bot', 'pk-bot89', 'sid-bot89', true,  false),
+  ('89898989-0000-4000-8000-00000000000d', 'a0890000-0000-4000-8000-000000000001', 'dan89', 'Dan', 'pk-dan89', 'sid-dan89', false, false),
+  ('89898989-0000-4000-8000-00000000000e', 'a0890000-0000-4000-8000-000000000001', 'eve89', 'Eve', 'pk-eve89', 'sid-eve89', false, false),
+  ('89898989-0000-4000-8000-00000000000f', 'a0890000-0000-4000-8000-000000000001', 'fay89', 'Fay', 'pk-fay89', 'sid-fay89', false, false),
+  ('89898989-0000-4000-8000-000000000011', 'a0890000-0000-4000-8000-000000000001', 'hal89', 'Hal', 'pk-hal89', 'sid-hal89', false, true);
 INSERT INTO member_roles (user_id, role_id)
 SELECT '89898989-0000-4000-8000-00000000000a', id FROM roles
  WHERE server_id = 'a0890000-0000-4000-8000-000000000001' AND name = 'Admin';
 SELECT app.sync_permission_cache(id) FROM users
  WHERE server_id = 'a0890000-0000-4000-8000-000000000001';
-INSERT INTO channels (id, server_id, name, channel_type, is_private) VALUES
-  ('89890000-0000-4000-8000-0000000000c1', 'a0890000-0000-4000-8000-000000000001', 'open89',   'text', false),
-  ('89890000-0000-4000-8000-0000000000c2', 'a0890000-0000-4000-8000-000000000001', 'secret89', 'text', true),
-  ('89890000-0000-4000-8000-0000000000c3', 'a0890000-0000-4000-8000-000000000001', 'gone89',   'text', false);
+INSERT INTO channels (id, server_id, name, channel_type, is_private, history_cap) VALUES
+  ('89890000-0000-4000-8000-0000000000c1', 'a0890000-0000-4000-8000-000000000001', 'open89',   'text', false, NULL),
+  ('89890000-0000-4000-8000-0000000000c2', 'a0890000-0000-4000-8000-000000000001', 'secret89', 'text', true,  NULL),
+  ('89890000-0000-4000-8000-0000000000c3', 'a0890000-0000-4000-8000-000000000001', 'gone89',   'text', false, NULL),
+  ('89890000-0000-4000-8000-0000000000c4', 'a0890000-0000-4000-8000-000000000001', 'capped89', 'text', false, 1);
 INSERT INTO channel_members (channel_id, user_id) VALUES
   ('89890000-0000-4000-8000-0000000000c2', '89898989-0000-4000-8000-00000000000d');
 
@@ -16415,15 +16421,19 @@ INSERT INTO messages (id, channel_id, ciphertext, nonce, signature, key_version)
   (898901, '89890000-0000-4000-8000-0000000000c1', 'x', 'n', 's', 1),
   (898904, '89890000-0000-4000-8000-0000000000c2', 'x', 'n', 's', 1),
   (898905, '89890000-0000-4000-8000-0000000000c2', 'x', 'n', 's', 1),
-  (898906, '89890000-0000-4000-8000-0000000000c3', 'x', 'n', 's', 1);
+  (898906, '89890000-0000-4000-8000-0000000000c3', 'x', 'n', 's', 1),
+  (898920, '89890000-0000-4000-8000-0000000000c4', 'x', 'n', 's', 1),
+  (898921, '89890000-0000-4000-8000-0000000000c4', 'x', 'n', 's', 1);
 INSERT INTO dm_messages (id, sender_id, recipient_id, ciphertext, nonce, signature, key_version) VALUES
   (898911, '89898989-0000-4000-8000-00000000000d', '89898989-0000-4000-8000-00000000000e', 'x', 'n', 's', 1),
-  (898912, '89898989-0000-4000-8000-00000000000d', '89898989-0000-4000-8000-00000000000e', 'x', 'n', 's', 1);
+  (898912, '89898989-0000-4000-8000-00000000000d', '89898989-0000-4000-8000-00000000000e', 'x', 'n', 's', 1),
+  (898914, '89898989-0000-4000-8000-00000000000d', '89898989-0000-4000-8000-00000000000e', 'x', 'n', 's', 1);
 DO $$ BEGIN PERFORM set_config('request.jwt.claims',
   '{"sub":"89898989-0000-4000-8000-00000000000e","role":"authenticated"}', true); END $$;
 INSERT INTO messages (id, channel_id, ciphertext, nonce, signature, key_version) VALUES
   (898902, '89890000-0000-4000-8000-0000000000c1', 'x', 'n', 's', 1),
-  (898903, '89890000-0000-4000-8000-0000000000c1', 'x', 'n', 's', 1);
+  (898903, '89890000-0000-4000-8000-0000000000c1', 'x', 'n', 's', 1),
+  (898909, '89890000-0000-4000-8000-0000000000c1', 'x', 'n', 's', 1);
 DO $$ BEGIN PERFORM set_config('request.jwt.claims',
   '{"sub":"89898989-0000-4000-8000-00000000000f","role":"authenticated"}', true); END $$;
 INSERT INTO messages (id, channel_id, ciphertext, nonce, signature, key_version) VALUES
@@ -16431,19 +16441,30 @@ INSERT INTO messages (id, channel_id, ciphertext, nonce, signature, key_version)
 INSERT INTO dm_messages (id, sender_id, recipient_id, ciphertext, nonce, signature, key_version) VALUES
   (898913, '89898989-0000-4000-8000-00000000000f', '89898989-0000-4000-8000-00000000000e', 'x', 'n', 's', 1);
 DO $$ BEGIN PERFORM set_config('request.jwt.claims', '', true); END $$;
--- A server notice, which no member sent.
+-- A server notice, which no member sent; and, older than everything a
+-- member sees in #open89, a button press and a reply only dan may see.
 INSERT INTO messages (id, channel_id, sender_id, origin_name, ciphertext, key_version, is_system) VALUES
   (898908, '89890000-0000-4000-8000-0000000000c1', NULL, 'Rift', 'x', 0, true);
+INSERT INTO messages (id, channel_id, sender_id, ciphertext, key_version, is_interaction, action_id) VALUES
+  (898890, '89890000-0000-4000-8000-0000000000c1', '89898989-0000-4000-8000-00000000000e', '', 0, true, 'press');
+INSERT INTO messages (id, channel_id, sender_id, ciphertext, nonce, signature, key_version, ephemeral_for) VALUES
+  (898891, '89890000-0000-4000-8000-0000000000c1', '89898989-0000-4000-8000-00000000000e', 'x', 'n', 's', 1,
+   '89898989-0000-4000-8000-00000000000d'),
+  (898892, '89890000-0000-4000-8000-0000000000c1', '89898989-0000-4000-8000-00000000000e', 'x', 'n', 's', 1,
+   '89898989-0000-4000-8000-00000000000d');
 
 DO $$
 DECLARE
-  v_dan   CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-00000000000d","role":"authenticated"}';
-  v_eve   CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-00000000000e","role":"authenticated"}';
-  v_gil   CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-00000000000a","role":"authenticated"}';
+  v_dan    CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-00000000000d","role":"authenticated"}';
+  v_eve    CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-00000000000e","role":"authenticated"}';
+  v_gil    CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-00000000000a","role":"authenticated"}';
+  v_bot    CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-00000000000b","role":"authenticated"}';
+  v_hal    CONSTANT TEXT := '{"sub":"89898989-0000-4000-8000-000000000011","role":"authenticated"}';
+  v_open   CONSTANT TEXT := '89890000-0000-4000-8000-0000000000c1';
   v_secret CONSTANT UUID := '89890000-0000-4000-8000-0000000000c2';
-  v_n     INTEGER;
-  v_ch    JSONB;
-  v_ids   BIGINT[];
+  v_ch     JSONB;
+  v_ids    BIGINT[];
+  v_first  JSONB;
 BEGIN
   -- A sender takes their own message back.
   PERFORM set_config('request.jwt.claims', v_dan, true);
@@ -16452,26 +16473,32 @@ BEGIN
   DELETE FROM messages WHERE id = 898904;
   DELETE FROM dm_messages WHERE id = 898911;
   RESET ROLE;
-  -- An Admin removes someone else's, and a server notice.
+  -- An Admin removes someone else's, a server notice, and the ephemeral reply.
   PERFORM set_config('request.jwt.claims', v_gil, true);
   SET LOCAL ROLE authenticated;
   DELETE FROM messages WHERE id IN (898902, 898908);
   RESET ROLE;
-  SELECT count(*) INTO v_n FROM message_tombstones
-   WHERE message_id IN (898901, 898902, 898904, 898908, 898911);
-  IF v_n <> 5 THEN
-    RAISE EXCEPTION 'FAIL: % of 5 deletes were logged', v_n;
+  DELETE FROM messages WHERE id = 898891;
+  IF (SELECT count(*) FROM message_tombstones
+       WHERE message_id IN (898901, 898902, 898904, 898908, 898911)) <> 5 THEN
+    RAISE EXCEPTION 'FAIL: not every delete was logged';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM message_tombstones WHERE message_id = 898911
                   AND channel_id IS NULL
-                  AND dm_low = LEAST('89898989-0000-4000-8000-00000000000d'::uuid,
-                                     '89898989-0000-4000-8000-00000000000e'::uuid)
-                  AND dm_high = GREATEST('89898989-0000-4000-8000-00000000000d'::uuid,
-                                         '89898989-0000-4000-8000-00000000000e'::uuid)) THEN
+                  AND dm_low = '89898989-0000-4000-8000-00000000000d'
+                  AND dm_high = '89898989-0000-4000-8000-00000000000e') THEN
     RAISE EXCEPTION 'FAIL: a deleted DM was not logged under its pair';
   END IF;
+  IF EXISTS (SELECT 1 FROM message_tombstones WHERE message_id = 898891) THEN
+    RAISE EXCEPTION 'FAIL: one person''s ephemeral reply was logged for the channel';
+  END IF;
 
-  -- Retention, a channel going and an account going log nothing.
+  -- The retention pass itself (here #capped89's cap of one), a channel
+  -- going and an account going log nothing.
+  PERFORM app.enforce_retention();
+  IF EXISTS (SELECT 1 FROM messages WHERE id = 898920) THEN
+    RAISE EXCEPTION 'FAIL: the fixture''s history cap did not run';
+  END IF;
   PERFORM set_config('rift.retention', 'on', true);
   DELETE FROM messages WHERE id = 898903;
   DELETE FROM dm_messages WHERE id = 898912;
@@ -16479,103 +16506,154 @@ BEGIN
   DELETE FROM channels WHERE id = '89890000-0000-4000-8000-0000000000c3';
   DELETE FROM users WHERE id = '89898989-0000-4000-8000-00000000000f';
   IF EXISTS (SELECT 1 FROM message_tombstones
-              WHERE message_id IN (898903, 898906, 898907, 898912, 898913)) THEN
+              WHERE message_id IN (898903, 898906, 898907, 898912, 898913, 898920)) THEN
     RAISE EXCEPTION 'FAIL: retention, a channel or an account going was logged as a delete';
   END IF;
 
-  -- Eve cannot read #secret, and learns nothing of it.
-  -- edited_at is the trigger's to set, on a new ciphertext.
+  -- Eve cannot read #secret89, and learns nothing of it.
   UPDATE messages SET ciphertext = 'y' WHERE id = 898905;
   PERFORM set_config('request.jwt.claims', v_eve, true);
   SET LOCAL ROLE authenticated;
   v_ch := message_changes_since(now() - interval '1 hour');
-  IF (v_ch->>'stale')::boolean THEN
-    RAISE EXCEPTION 'FAIL: a recent catch-up was called stale';
+  IF (v_ch->>'stale')::boolean OR (v_ch->>'more')::boolean THEN
+    RAISE EXCEPTION 'FAIL: a recent catch-up was called stale or partial';
   END IF;
   IF v_ch::text LIKE '%' || v_secret::text || '%' THEN
     RAISE EXCEPTION 'FAIL: a member learned of a channel they cannot read';
   END IF;
-  IF NOT (v_ch->'deleted') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c1","id":898902}]'
+  IF NOT (v_ch->'deleted') @> jsonb_build_array(jsonb_build_object('channel_id', v_open, 'id', 898902))
      OR NOT (v_ch->'deleted') @> '[{"peer_id":"89898989-0000-4000-8000-00000000000d","id":898911}]' THEN
     RAISE EXCEPTION 'FAIL: a member was not told of deletes they could see: %', v_ch->'deleted';
   END IF;
-  IF NOT (v_ch->'oldest') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c1","id":898907}]'
-     AND NOT (v_ch->'oldest') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c1"}]' THEN
-    RAISE EXCEPTION 'FAIL: the oldest surviving message was not given: %', v_ch->'oldest';
+  -- The oldest a member sees: past the press and the ephemeral reply.
+  IF NOT (v_ch->'oldest') @> jsonb_build_array(jsonb_build_object('channel_id', v_open, 'id', 898909))
+     OR NOT (v_ch->'oldest') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c4","id":898921}]' THEN
+    RAISE EXCEPTION 'FAIL: the oldest surviving message was wrong: %', v_ch->'oldest';
+  END IF;
+  -- No DM retention here, so no DM's oldest is worked out.
+  IF (v_ch->'oldest')::text LIKE '%peer_id%' THEN
+    RAISE EXCEPTION 'FAIL: DM oldest given on a server that keeps DMs forever';
   END IF;
   IF EXISTS (SELECT 1 FROM edited_messages_since(now() - interval '1 hour') WHERE id = 898905) THEN
     RAISE EXCEPTION 'FAIL: a member was given an edit in a channel they cannot read';
+  END IF;
+  IF cardinality(message_ids_present(v_secret, NULL, ARRAY[898904, 898905]::bigint[])) <> 0 THEN
+    RAISE EXCEPTION 'FAIL: a member learned which messages exist in a channel they cannot read';
+  END IF;
+  IF message_ids_present(v_open::uuid, NULL, ARRAY[898890, 898892, 898909]::bigint[])
+     IS DISTINCT FROM ARRAY[898909]::bigint[] THEN
+    RAISE EXCEPTION 'FAIL: a press or someone else''s ephemeral reply was said to exist';
   END IF;
   -- Fresh, or longer away than the log is kept: told to recheck instead.
   v_ch := message_changes_since(NULL);
   IF NOT (v_ch->>'stale')::boolean OR jsonb_array_length(v_ch->'deleted') <> 0 THEN
     RAISE EXCEPTION 'FAIL: a first catch-up was not stale';
   END IF;
-  v_ch := message_changes_since(now() - interval '91 days');
-  IF NOT (v_ch->>'stale')::boolean THEN
+  IF NOT (message_changes_since(now() - interval '91 days')->>'stale')::boolean THEN
     RAISE EXCEPTION 'FAIL: a catch-up older than the log was not stale';
+  END IF;
+  -- A page at a time.
+  v_first := message_changes_since(now() - interval '1 hour', 0, 1);
+  IF jsonb_array_length(v_first->'deleted') <> 1 OR NOT (v_first->>'more')::boolean THEN
+    RAISE EXCEPTION 'FAIL: a one-delete page was not one delete with more to come';
+  END IF;
+  v_ch := message_changes_since(now() - interval '1 hour', (v_first->>'last')::bigint, 1);
+  IF (v_ch->'deleted') = (v_first->'deleted') OR jsonb_array_length(v_ch->'deleted') <> 1 THEN
+    RAISE EXCEPTION 'FAIL: the next page repeated the first';
+  END IF;
+  -- A tombstone from before the asked time is not given.
+  IF jsonb_array_length(message_changes_since(now() + interval '1 minute')->'deleted') <> 0 THEN
+    RAISE EXCEPTION 'FAIL: a delete from before p_since was given';
   END IF;
   RESET ROLE;
 
-  -- Dan sits in #secret and hears all of it.
+  -- With DM retention set, each conversation's oldest is given too.
+  UPDATE servers SET message_retention_days = 365
+   WHERE id = 'a0890000-0000-4000-8000-000000000001';
+  -- Dan sits in #secret89 and hears all of it.
   PERFORM set_config('request.jwt.claims', v_dan, true);
   SET LOCAL ROLE authenticated;
   v_ch := message_changes_since(now() - interval '1 hour');
   IF NOT (v_ch->'deleted') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c2","id":898904}]' THEN
     RAISE EXCEPTION 'FAIL: a member was not told of a delete in their private channel';
   END IF;
-  IF NOT (v_ch->'oldest') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c2","id":898905}]' THEN
-    RAISE EXCEPTION 'FAIL: a private channel''s oldest message was not given to its member';
+  IF NOT (v_ch->'oldest') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c2","id":898905}]'
+     OR NOT (v_ch->'oldest') @> '[{"peer_id":"89898989-0000-4000-8000-00000000000e","id":898914}]' THEN
+    RAISE EXCEPTION 'FAIL: a private channel''s or a DM''s oldest was not given: %', v_ch->'oldest';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM edited_messages_since(now() - interval '1 hour') WHERE id = 898905) THEN
     RAISE EXCEPTION 'FAIL: a member was not given an edit they can read';
   END IF;
+  IF message_ids_present(v_secret, NULL, ARRAY[898904, 898905]::bigint[]) IS DISTINCT FROM ARRAY[898905]::bigint[]
+     OR message_ids_present(NULL, '89898989-0000-4000-8000-00000000000e', ARRAY[898911, 898914]::bigint[])
+        IS DISTINCT FROM ARRAY[898914]::bigint[] THEN
+    RAISE EXCEPTION 'FAIL: message_ids_present did not answer what still exists';
+  END IF;
+  BEGIN
+    PERFORM message_ids_present(v_secret, NULL, (SELECT array_agg(g)::bigint[] FROM generate_series(1, 5001) g));
+    RAISE EXCEPTION 'FAIL: more than 5000 ids were answered';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
   -- The owner's setting reaches every member with the details.
   IF (get_server_details()->>'devices_follow_retention') IS DISTINCT FROM 'false'
      OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(get_server_details()->'channels') c
                      WHERE c->>'id' = v_secret::text AND c ? 'devices_follow_retention') THEN
     RAISE EXCEPTION 'FAIL: the details did not carry devices_follow_retention';
   END IF;
-  v_ids := message_ids_present(v_secret, NULL, 898900, 898910);
-  IF v_ids IS DISTINCT FROM ARRAY[898905]::bigint[] THEN
-    RAISE EXCEPTION 'FAIL: message_ids_present gave %', v_ids;
-  END IF;
-  BEGIN
-    PERFORM message_ids_present(v_secret, NULL, 1, 9000);
-    RAISE EXCEPTION 'FAIL: a range wider than 5000 ids was answered';
-  EXCEPTION WHEN invalid_parameter_value THEN NULL;
-  END;
   RESET ROLE;
 
-  -- Eve asks about #secret's ids directly: nothing.
-  PERFORM set_config('request.jwt.claims', v_eve, true);
-  SET LOCAL ROLE authenticated;
-  IF cardinality(COALESCE(message_ids_present(v_secret, NULL, 898900, 898910), '{}')) <> 0 THEN
-    RAISE EXCEPTION 'FAIL: a member learned which messages exist in a channel they cannot read';
-  END IF;
-  RESET ROLE;
-
-  -- Gil (the Admin) is in neither DM, and hears nothing of them.
+  -- Gil (an Admin) is in neither DM, and hears nothing of them.
   PERFORM set_config('request.jwt.claims', v_gil, true);
   SET LOCAL ROLE authenticated;
   v_ch := message_changes_since(now() - interval '1 hour');
-  IF (v_ch->'deleted') @> '[{"id":898911}]' THEN
-    RAISE EXCEPTION 'FAIL: a third person, an Admin even, was told of a DM delete';
+  IF (v_ch->'deleted')::text LIKE '%898911%' OR (v_ch->'oldest')::text LIKE '%898914%' THEN
+    RAISE EXCEPTION 'FAIL: a third person, an Admin even, was told of a DM';
   END IF;
-  IF cardinality(COALESCE(message_ids_present(NULL, '89898989-0000-4000-8000-00000000000d', 898900, 898920), '{}')) <> 0 THEN
+  IF cardinality(message_ids_present(NULL, '89898989-0000-4000-8000-00000000000d', ARRAY[898914]::bigint[])) <> 0 THEN
     RAISE EXCEPTION 'FAIL: a third person learned which DMs exist';
   END IF;
   RESET ROLE;
 
+  -- A bot keeps no index, and a banned member is no member: both refused.
+  PERFORM set_config('request.jwt.claims', v_bot, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM message_changes_since(now() - interval '1 hour');
+    RAISE EXCEPTION 'FAIL: a bot was answered';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM message_ids_present(v_open::uuid, NULL, ARRAY[898909]::bigint[]);
+    RAISE EXCEPTION 'FAIL: a bot was told which ids exist';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', v_hal, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM message_changes_since(now() - interval '1 hour');
+    RAISE EXCEPTION 'FAIL: a banned member was answered';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
   -- None of it is anyone's without a login, and the log itself is nobody's.
-  IF has_function_privilege('anon', 'message_changes_since(timestamptz)', 'EXECUTE')
+  IF has_function_privilege('anon', 'message_changes_since(timestamptz, bigint, integer)', 'EXECUTE')
      OR has_function_privilege('anon', 'edited_messages_since(timestamptz, bigint, integer)', 'EXECUTE')
      OR has_function_privilege('anon', 'edited_dm_messages_since(timestamptz, bigint, integer)', 'EXECUTE')
-     OR has_function_privilege('anon', 'message_ids_present(uuid, uuid, bigint, bigint)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL: anon can ask what changed';
+     OR has_function_privilege('anon', 'message_ids_present(uuid, uuid, bigint[])', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'app.refuse_non_member()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: what changed can be asked by someone it is not for';
   END IF;
   IF has_table_privilege('authenticated', 'message_tombstones', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL: a member can read the deletes log directly';
+  END IF;
+  -- The sweep keeps 90 days.
+  UPDATE message_tombstones SET deleted_at = now() - interval '91 days' WHERE message_id = 898901;
+  PERFORM app.sweep_message_tombstones();
+  IF EXISTS (SELECT 1 FROM message_tombstones WHERE message_id = 898901)
+     OR NOT EXISTS (SELECT 1 FROM message_tombstones WHERE message_id = 898902) THEN
+    RAISE EXCEPTION 'FAIL: the sweep did not keep exactly 90 days';
   END IF;
   RAISE NOTICE 'ok  deletes are logged for the people who could read them (089)';
 END $$;
