@@ -20,6 +20,10 @@ const DBSchema = {
     // two above, 0 opts DMs out of a server-wide sweep.
     dmRetentionDays: "dm_retention_days",
     dmHistoryCap: "dm_history_cap",
+    // Whether members' devices drop what retention removed (true) or keep
+    // it as only on that device (false, the default). Honoured by Rift's
+    // own apps; 089.
+    devicesFollowRetention: "devices_follow_retention",
     // What a call may cost the operator. Both 0 = off. The
     // participant cap is enforced here, by get_channel_token; the share cap
     // is a number the client keeps, because a LiveKit token cannot carry a
@@ -90,6 +94,8 @@ const DBSchema = {
     // 0 explicitly opts this channel out of a server-wide sweep.
     retentionDays: "retention_days",
     historyCap: "history_cap",
+    // NULL follows the server's devicesFollowRetention.
+    devicesFollowRetention: "devices_follow_retention",
     // Which LiveKit region calls here are pinned to. NULL is automatic.
     livekitNodeId: "livekit_node_id",
     // Place within its section; written only by `reorder_channels`.

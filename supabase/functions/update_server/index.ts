@@ -42,12 +42,19 @@ const LIMIT_FIELDS = [
   { key: "dm_openings_per_hour", column: DBSchema.servers.dmOpeningsPerHour, min: 0 },
 ] as const;
 
+/**
+ * Whether members' devices drop what retention removed instead of keeping it
+ * as only on that device (089). A switch, so it is not one of the limits.
+ */
+const FOLLOW_FIELD = "devices_follow_retention";
+
 /** Every column this endpoint reads back, so the client's copy stays whole. */
 const SERVER_SELECT = [
   DBSchema.servers.name,
   DBSchema.servers.iconUrl,
   DBSchema.servers.livekitUrl,
   ...LIMIT_FIELDS.map((f) => f.column),
+  DBSchema.servers.devicesFollowRetention,
 ].join(", ");
 
 /**
@@ -101,6 +108,7 @@ function toServerResponse(row: Record<string, any> | null) {
     livekit_url: row[DBSchema.servers.livekitUrl],
   };
   for (const field of LIMIT_FIELDS) out[field.key] = row[field.column];
+  out[FOLLOW_FIELD] = row[DBSchema.servers.devicesFollowRetention];
   return out;
 }
 
@@ -125,15 +133,16 @@ Deno.serve(async (req) => {
     }
 
     const limitsGiven = LIMIT_FIELDS.filter((f) => body[f.key] !== undefined);
+    const followGiven = body[FOLLOW_FIELD] !== undefined;
 
     // Check if at least one field to update is provided
     if (
       !name && icon_url === undefined && !livekit_url && !livekit_api_key &&
-      !livekit_secret_key && limitsGiven.length === 0
+      !livekit_secret_key && limitsGiven.length === 0 && !followGiven
     ) {
       return CustomResponse.error(
         "At least one field to update must be provided: name, icon_url, livekit_url, " +
-          "livekit_api_key, livekit_secret_key, or one of the server limits",
+          "livekit_api_key, livekit_secret_key, devices_follow_retention, or one of the server limits",
         EC.MISSING_FIELDS,
       );
     }
@@ -161,6 +170,10 @@ Deno.serve(async (req) => {
           EC.LIMIT_INVALID,
         );
       }
+    }
+
+    if (followGiven && typeof body[FOLLOW_FIELD] !== "boolean") {
+      return CustomResponse.error(`${FOLLOW_FIELD} must be true or false`, EC.LIMIT_INVALID);
     }
 
     // Null or empty clears the icon.
@@ -222,6 +235,9 @@ Deno.serve(async (req) => {
     }
     for (const field of limitsGiven) {
       updateData[field.column] = body[field.key];
+    }
+    if (followGiven) {
+      updateData[DBSchema.servers.devicesFollowRetention] = body[FOLLOW_FIELD];
     }
     // Credentials live in server_secrets, so they are a separate write. This
     // endpoint exists for them: name and icon ride along rather than splitting
