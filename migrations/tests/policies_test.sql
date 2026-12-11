@@ -16534,6 +16534,9 @@ BEGIN
   IF (v_ch->'oldest')::text LIKE '%peer_id%' THEN
     RAISE EXCEPTION 'FAIL: DM oldest given on a server that keeps DMs forever';
   END IF;
+  IF (v_ch->>'dms_listed') IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'FAIL: DMs said to be listed on a server that keeps them forever: %', v_ch->'dms_listed';
+  END IF;
   IF EXISTS (SELECT 1 FROM edited_messages_since(now() - interval '1 hour') WHERE id = 898905) THEN
     RAISE EXCEPTION 'FAIL: a member was given an edit in a channel they cannot read';
   END IF;
@@ -16580,6 +16583,11 @@ BEGIN
   IF NOT (v_ch->'oldest') @> '[{"channel_id":"89890000-0000-4000-8000-0000000000c2","id":898905}]'
      OR NOT (v_ch->'oldest') @> '[{"peer_id":"89898989-0000-4000-8000-00000000000e","id":898914}]' THEN
     RAISE EXCEPTION 'FAIL: a private channel''s or a DM''s oldest was not given: %', v_ch->'oldest';
+  END IF;
+  -- So a conversation retention emptied, missing from that list, can be told
+  -- apart from one that is not listed at all.
+  IF (v_ch->>'dms_listed') IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'FAIL: DMs listed but not said to be: %', v_ch->'dms_listed';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM edited_messages_since(now() - interval '1 hour') WHERE id = 898905) THEN
     RAISE EXCEPTION 'FAIL: a member was not given an edit they can read';
