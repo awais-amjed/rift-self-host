@@ -3773,6 +3773,47 @@ RESET ROLE;
 DELETE FROM messages WHERE id IN (9210, 9211, 9212, 9213);
 SET LOCAL ROLE authenticated;
 
+-- A page holds up to 500, and the row past it that says there is more
+-- (091): a device's search index walks whole histories in pages that size.
+-- Asking for more is still clamped, for the reason above.
+RESET ROLE;
+DO $$ BEGIN PERFORM set_config('request.jwt.claims',
+  '{"sub":"11111111-aaaa-4aaa-8aaa-000000000002","role":"authenticated"}', true); END $$;
+INSERT INTO messages (channel_id, ciphertext, nonce, signature, key_version)
+SELECT 'aaaa1111-0000-4000-8000-000000000001', 'bulk-' || g, 'n', 's', 1
+  FROM generate_series(1, 600) g;
+INSERT INTO dm_messages (recipient_id, ciphertext, nonce, signature, key_version)
+SELECT '11111111-aaaa-4aaa-8aaa-000000000001', 'bulk-dm-' || g, 'n', 's', 1
+  FROM generate_series(1, 600) g;
+SET LOCAL ROLE authenticated;
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM channel_messages(
+        'aaaa1111-0000-4000-8000-000000000001', p_limit => 501)) <> 501 THEN
+    RAISE EXCEPTION 'FAIL: a channel page did not hold 500 and the row past it';
+  END IF;
+  IF (SELECT count(*) FROM channel_messages(
+        'aaaa1111-0000-4000-8000-000000000001', p_limit => 5000)) <> 501 THEN
+    RAISE EXCEPTION 'FAIL: a channel page was not clamped at 501';
+  END IF;
+  IF (SELECT count(*) FROM dm_messages_page(
+        '11111111-aaaa-4aaa-8aaa-000000000001', p_limit => 501)) <> 501 THEN
+    RAISE EXCEPTION 'FAIL: a DM page did not hold 500 and the row past it';
+  END IF;
+  IF (SELECT count(*) FROM dm_messages_page(
+        '11111111-aaaa-4aaa-8aaa-000000000001', p_limit => 5000)) <> 501 THEN
+    RAISE EXCEPTION 'FAIL: a DM page was not clamped at 501';
+  END IF;
+  RAISE NOTICE 'ok  a page holds 500 and the row past it, and no more';
+END $$;
+
+RESET ROLE;
+DELETE FROM messages WHERE channel_id = 'aaaa1111-0000-4000-8000-000000000001'
+                       AND ciphertext LIKE 'bulk-%';
+DELETE FROM dm_messages WHERE ciphertext LIKE 'bulk-dm-%';
+SET LOCAL ROLE authenticated;
+
 -- ============================================================
 -- 18d. What is live in a channel (022)
 -- ============================================================
