@@ -2188,6 +2188,8 @@ INSERT INTO invites (server_id, code, max_uses)
 VALUES ('aaaa0000-0000-4000-8000-000000000001', 'TESTINV0001', 5);
 INSERT INTO auth.users (id) VALUES ('11111111-aaaa-4aaa-8aaa-00000000000a');
 INSERT INTO auth.users (id) VALUES ('11111111-aaaa-4aaa-8aaa-00000000000b');
+INSERT INTO auth.users (id) VALUES ('11111111-aaaa-4aaa-8aaa-00000000000d');
+INSERT INTO auth.users (id) VALUES ('11111111-aaaa-4aaa-8aaa-00000000000e');
 INSERT INTO auth.users (id) VALUES ('11111111-aaaa-4aaa-8aaa-00000000000c');
 
 -- A username is what `@`-mentions resolve against, so one the parser cannot
@@ -2242,6 +2244,39 @@ BEGIN
   END IF;
   RAISE NOTICE 'ok  a username mentions cannot express is refused by name';
 END $$;
+
+-- A mention matches a name whatever its capitals (`members_by_usernames`), so
+-- "DAVE" beside "dave" would be two people one `@dave` names at once. Each
+-- keeps the capitals they typed; the name is taken whatever capitals it has
+-- (092).
+DO $$
+DECLARE v_result JSONB;
+BEGIN
+  v_result := register_user('TESTINV0001',
+                            '11111111-aaaa-4aaa-8aaa-00000000000d',
+                            'pk-dave2', 'sid-dave2', 'DAVE', 'Dave Two');
+  IF v_result->>'reason' IS DISTINCT FROM 'username_taken' THEN
+    RAISE EXCEPTION 'FAIL: "DAVE" joined beside "dave": %', v_result;
+  END IF;
+  RAISE NOTICE 'ok  a name differing from a member''s only in capitals is taken (092)';
+END $$;
+
+RESET ROLE;
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO users (id, server_id, username, display_name, public_key,
+                       stable_id)
+    VALUES ('11111111-aaaa-4aaa-8aaa-00000000000e',
+            'aaaa0000-0000-4000-8000-000000000001',
+            'Dave', 'Dave Three', 'pk-dave3', 'sid-dave3');
+    RAISE EXCEPTION 'FAIL: the column took "Dave" beside "dave"';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+  RAISE NOTICE 'ok  the column holds a name unique whatever its capitals (092)';
+END $$;
+SET LOCAL ROLE service_role;
 
 SET LOCAL ROLE authenticated;
 
